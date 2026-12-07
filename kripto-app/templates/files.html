@@ -1,0 +1,340 @@
+
+{% extends "base.html" %}
+
+{% block title %}Enkripsi & Dekripsi File{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-11">
+
+        <h3 class="font-mono text-cyber-green mb-4">
+            <i class="bi bi-file-earmark-lock-fill me-2"></i>
+            Enkripsi & Dekripsi File
+        </h3>
+
+        <div class="alert alert-dark cyber-alert mb-4">
+            <i class="bi bi-cpu text-cyber-cyan me-2"></i>
+            <strong>Algoritma:</strong>
+            <span class="badge bg-cyber-cyan">
+                ChaCha20-Poly1305
+            </span>
+            <p class="small text-muted mt-2 mb-0">
+                Melindungi kerahasiaan dan integritas file
+                menggunakan authenticated encryption.
+            </p>
+        </div>
+
+        <div class="row">
+
+            <!-- Enkripsi -->
+            <div class="col-lg-6 mb-4">
+                <div class="card cyber-card h-100">
+                    <div class="card-header bg-transparent border-secondary">
+                        <h5 class="font-mono text-cyber-green mb-0">
+                            <i class="bi bi-lock me-2"></i>
+                            Enkripsi File
+                        </h5>
+                    </div>
+
+                    <div class="card-body">
+                        <form method="POST"
+                              action="{{ url_for('files.upload_file') }}"
+                              enctype="multipart/form-data"
+                              id="uploadForm">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+
+                            <div class="text-center py-3 mb-3">
+                                <i class="bi bi-cloud-arrow-up text-cyber-green"
+                                   style="font-size: 3rem;"></i>
+                                <p class="text-muted">
+                                    Pilih file yang ingin diamankan
+                                </p>
+                            </div>
+
+                            <label class="form-label" for="file">
+                                File asli
+                            </label>
+
+                            <input type="file"
+                                   name="file"
+                                   id="file"
+                                   class="form-control cyber-input"
+                                   accept=".txt,.pdf,.png,.jpg,.jpeg,.gif,.doc,.docx,.xls,.xlsx,.zip,.csv"
+                                   required>
+
+                            <small class="text-muted">
+                                Batas request upload 16 MB
+                            </small>
+
+                            <div id="fileInfo"
+                                 class="mt-3 small text-cyber-cyan">
+                            </div>
+
+                            <button type="submit"
+                                    id="uploadBtn"
+                                    class="btn btn-cyber w-100 mt-3">
+                                <i class="bi bi-lock me-1"></i>
+                                Enkripsi & Upload
+                            </button>
+
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dekripsi -->
+            <div class="col-lg-6 mb-4">
+                <div class="card cyber-card h-100">
+                    <div class="card-header bg-transparent border-secondary">
+                        <h5 class="font-mono text-cyber-cyan mb-0">
+                            <i class="bi bi-unlock me-2"></i>
+                            Dekripsi File
+                        </h5>
+                    </div>
+
+                    <div class="card-body">
+
+                        <div class="text-center py-3 mb-3">
+                            <i class="bi bi-cloud-arrow-down text-cyber-cyan"
+                               style="font-size: 3rem;"></i>
+                            <p class="text-muted">
+                                Kembalikan file ke bentuk aslinya
+                            </p>
+                        </div>
+
+                        <label for="decryptFile" class="form-label">
+                            Pilih file terenkripsi
+                        </label>
+
+                        <select id="decryptFile"
+                                class="form-select cyber-input">
+
+                            <option value="">
+                                -- Pilih file --
+                            </option>
+
+                            {% for file in files %}
+                            <option value="{{ url_for('files.download_file', file_id=file.id) }}">
+                                {{ file.original_filename }}
+                            </option>
+                            {% endfor %}
+
+                        </select>
+
+                        <small class="text-muted">
+                            Kunci dekripsi diambil dari database.
+                        </small>
+
+                        <div class="mt-3 small text-muted">
+                            <i class="bi bi-shield-check text-cyber-green"></i>
+                            Autentikasi Poly1305
+                        </div>
+
+                        <button type="button"
+                                class="btn btn-outline-info w-100 mt-3"
+                                id="decryptBtn"
+                                disabled>
+                            <i class="bi bi-unlock me-1"></i>
+                            Dekripsi & Download
+                        </button>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Informasi algoritma -->
+        <div class="row mb-4">
+
+            {% for label, value in [
+                ('Ukuran Key', '256-bit'),
+                ('Ukuran Nonce', '96-bit'),
+                ('Authentication Tag', '128-bit'),
+                ('Total File', files|length)
+            ] %}
+
+            <div class="col-6 col-lg-3 mb-2">
+                <div class="card cyber-card text-center p-3 h-100">
+                    <small class="text-muted">
+                        {{ label }}
+                    </small>
+                    <h5 class="text-cyber-green font-mono mt-2 mb-0">
+                        {{ value }}
+                    </h5>
+                </div>
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        <!-- Daftar file -->
+        <div class="card cyber-card">
+
+            <div class="card-header bg-transparent border-secondary">
+                <h5 class="font-mono text-cyber-green mb-0">
+                    <i class="bi bi-folder-fill me-2"></i>
+                    Daftar File Terenkripsi
+                    <span class="badge bg-cyber-green">
+                        {{ files|length }}
+                    </span>
+                </h5>
+            </div>
+
+            <div class="card-body">
+
+                {% if files %}
+
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover align-middle">
+
+                        <thead>
+                            <tr>
+                                <th>Nama File</th>
+                                <th>Ukuran Asli</th>
+                                <th>Algoritma</th>
+                                <th>Waktu</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for file in files %}
+                            <tr>
+                                <td>
+                                    <i class="bi bi-file-earmark-lock text-cyber-cyan me-1"></i>
+                                    {{ file.original_filename }}
+                                </td>
+
+                                <td class="text-muted">
+                                    {% if file.file_size >= 1048576 %}
+                                        {{ "%.2f"|format(file.file_size / 1048576) }} MB
+                                    {% elif file.file_size >= 1024 %}
+                                        {{ "%.2f"|format(file.file_size / 1024) }} KB
+                                    {% else %}
+                                        {{ file.file_size }} B
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    <small class="text-cyber-cyan">
+                                        ChaCha20
+                                    </small>
+                                </td>
+
+                                <td class="small text-muted">
+                                    {{ file.timestamp.strftime('%d/%m/%Y %H:%M') }}
+                                </td>
+
+                                <td>
+                                    <div class="d-flex gap-1">
+
+                                        <a href="{{ url_for('files.detail_file', file_id=file.id) }}"
+                                           class="btn btn-sm btn-outline-info"
+                                           title="Detail enkripsi">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+
+                                        <a href="{{ url_for('files.download_encrypted', file_id=file.id) }}"
+                                           class="btn btn-sm btn-outline-warning"
+                                           title="Download ciphertext">
+                                            <i class="bi bi-file-lock"></i>
+                                        </a>
+
+                                        <a href="{{ url_for('files.download_file', file_id=file.id) }}"
+                                           class="btn btn-sm btn-outline-cyber"
+                                           title="Dekripsi dan download">
+                                            <i class="bi bi-unlock"></i>
+                                        </a>
+
+                                        <form method="POST"
+                                              action="{{ url_for('files.delete_file', file_id=file.id) }}"
+                                              onsubmit="return confirm('Hapus file ini?')">
+
+                                            <input type="hidden"
+                                                   name="csrf_token"
+                                                   value="{{ csrf_token() }}">
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    title="Hapus file">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+
+                                        </form>
+
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="small text-muted mt-3">
+                    <i class="bi bi-eye text-info"></i> Detail
+                    &nbsp; | &nbsp;
+                    <i class="bi bi-file-lock text-warning"></i> Ciphertext
+                    &nbsp; | &nbsp;
+                    <i class="bi bi-unlock text-success"></i> Dekripsi
+                    &nbsp; | &nbsp;
+                    <i class="bi bi-trash text-danger"></i> Hapus
+                </div>
+
+                {% else %}
+
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-folder2-open"
+                       style="font-size: 3rem;"></i>
+                    <p>Belum ada file terenkripsi.</p>
+                </div>
+
+                {% endif %}
+
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const fileInput = document.getElementById('file');
+const decryptFile = document.getElementById('decryptFile');
+const decryptBtn = document.getElementById('decryptBtn');
+
+fileInput.addEventListener('change', function () {
+    const file = this.files[0];
+
+    document.getElementById('fileInfo').textContent =
+        file
+        ? file.name + ' — ' + (file.size / 1024).toFixed(2) + ' KB'
+        : '';
+});
+
+document.getElementById('uploadForm')
+    .addEventListener('submit', function () {
+        const btn = document.getElementById('uploadBtn');
+
+        btn.disabled = true;
+        btn.innerHTML =
+            '<span class="spinner-border spinner-border-sm me-2"></span> Mengenkripsi...';
+    });
+
+decryptFile.addEventListener('change', function () {
+    decryptBtn.disabled = !this.value;
+});
+
+decryptBtn.addEventListener('click', function () {
+    if (decryptFile.value) {
+        window.location.href = decryptFile.value;
+    }
+});
+</script>
+{% endblock %}

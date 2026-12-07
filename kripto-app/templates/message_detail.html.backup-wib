@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}Detail Pesan{% endblock %}
+
+{% block content %}
+
+<p>
+    <strong>Waktu:</strong>
+    {{ msg.timestamp.strftime('%Y-%m-%d %H:%M:%S') if msg.timestamp else '-' }}
+</p>
+
+<div class="row justify-content-center">
+<div class="col-lg-10">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="font-mono text-cyber-green">
+            <i class="bi bi-envelope-open-fill me-2"></i>
+            Detail Pesan #{{ msg.id }}
+        </h3>
+
+        <a href="{{ url_for('messages.list_messages') }}"
+           class="btn btn-outline-cyber">
+            <i class="bi bi-arrow-left"></i> Kembali
+        </a>
+    </div>
+
+    <!-- INFORMASI PESAN -->
+    <div class="card cyber-card mb-4">
+        <div class="card-header bg-transparent border-bottom border-secondary">
+            <h5 class="font-mono text-cyber-cyan">
+                Informasi Pesan
+            </h5>
+        </div>
+
+        <div class="card-body">
+            <p><strong>Pengirim:</strong> {{ msg.sender }}</p>
+            <p><strong>Penerima:</strong> {{ msg.receiver }}</p>
+            <p><strong>Waktu:</strong> {{ msg.timestamp }}</p>
+            <p><strong>Metode:</strong> {{ msg.encryption_type }}</p>
+        </div>
+    </div>
+
+    <!-- PESAN ERROR -->
+    {% if error_message %}
+    <div class="alert alert-danger cyber-alert">
+        <i class="bi bi-exclamation-circle-fill me-2"></i>
+        {{ error_message }}
+    </div>
+    {% endif %}
+
+    {% if opened_message %}
+
+    <!-- PESAN BERHASIL DIBUKA -->
+    <div class="card cyber-card border-success mb-4">
+        <div class="card-header bg-transparent border-bottom border-success">
+            <h5 class="font-mono text-success">
+                <i class="bi bi-unlock-fill me-2"></i>
+                Pesan Berhasil Dibuka
+            </h5>
+        </div>
+
+        <div class="card-body">
+            <label class="text-cyber-cyan mb-2">
+                Isi Pesan (Plaintext)
+            </label>
+
+            <div class="bg-dark rounded p-3">
+                <code class="text-light">
+                    {{ opened_message.content }}
+                </code>
+            </div>
+        </div>
+    </div>
+
+    <!-- JUDUL LANGKAH -->
+    <h4 class="font-mono text-cyber-green mb-3">
+        <i class="bi bi-diagram-3 me-2"></i>
+        Langkah-langkah Enkripsi
+    </h4>
+
+    <!-- LIMA TAHAP ENKRIPSI -->
+    {% for step in encryption_steps %}
+
+    <div class="card cyber-card mb-3">
+
+        <div class="card-header bg-transparent border-bottom border-secondary">
+            <h5 class="font-mono text-cyber-cyan mb-0">
+                <span class="badge bg-success me-2">
+                    {{ step.number }}
+                </span>
+                {{ step.title }}
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            <span class="badge bg-info mb-3">
+                {{ step.algorithm }}
+            </span>
+
+            <div class="bg-dark p-3 rounded mb-3"
+                 style="word-break: break-all; white-space: pre-wrap;">
+
+                <code class="text-light">{{ step.value }}</code>
+
+            </div>
+
+            <small class="text-muted">
+                <i class="bi bi-info-circle me-1"></i>
+                {{ step.description }}
+            </small>
+
+        </div>
+    </div>
+
+    {% if not loop.last %}
+    <div class="text-center mb-3">
+        <i class="bi bi-arrow-down-circle-fill text-cyber-green fs-3"></i>
+    </div>
+    {% endif %}
+
+    {% endfor %}
+
+    <div class="alert alert-success cyber-alert mt-4">
+        <i class="bi bi-check-circle-fill me-2"></i>
+        Seluruh proses dekripsi berhasil dilakukan.
+        Lima tahapan enkripsi berhasil ditampilkan.
+    </div>
+
+    {% else %}
+
+    <!-- FORM MEMBUKA PESAN -->
+    <div class="card cyber-card mb-4">
+
+        <div class="card-header bg-transparent border-bottom border-secondary">
+            <h5 class="font-mono text-cyber-cyan">
+                <i class="bi bi-key-fill me-2"></i>
+                Buka Pesan Terenkripsi
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            <p class="text-muted">
+                Masukkan kunci Vigenere pribadi yang sama
+                dengan kunci saat pengirim mengenkripsi pesan.
+            </p>
+
+            <form method="POST"
+                  action="{{ url_for('messages.view_message', msg_id=msg.id) }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <div class="mb-3">
+                    <label class="form-label">
+                        Kunci Vigenere Pribadi
+                    </label>
+
+                    <input type="password"
+                           name="vigenere_key"
+                           class="form-control cyber-input"
+                           placeholder="Masukkan kunci pribadi"
+                           autocomplete="off"
+                           required>
+                </div>
+
+                <button type="submit"
+                        class="btn btn-cyber w-100">
+
+                    <i class="bi bi-unlock me-2"></i>
+                    Buka Pesan dan Lihat Langkah Enkripsi
+
+                </button>
+
+            </form>
+        </div>
+    </div>
+
+    {% endif %}
+
+</div>
+</div>
+
+{% endblock %}
